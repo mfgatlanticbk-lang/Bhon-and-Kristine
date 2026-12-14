@@ -388,7 +388,7 @@ export const defaultWedding = {
     bouquet: "/decoration/flower-deco.webp", // transparent image over an envelope corner; "" = none (see BOUQUETS in lib/opening.ts)
     bouquetSide: "left" as "left" | "right",
     liner: "/images/details/envelope-liner.webp", // printed paper inside the envelope and its flap; "" = the drawn stripes & peonies
-    seal: "/monogram/seal.webp", // wax seal picture (cracks in two on opening); "" = the drawn seal in the envelope colours
+    seal: "/monogram/sealwaxnew.webp", // wax seal picture (cracks in two on opening); "" = the drawn seal in the envelope colours
     dust: true, // floating golden specks
     colors: {} as Record<string, string>, // envelope / liner / seal colours, see lib/opening.ts ({} = original)
   },

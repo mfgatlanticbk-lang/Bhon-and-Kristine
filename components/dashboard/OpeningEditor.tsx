@@ -1,6 +1,6 @@
 "use client";
 import { defaultWedding, photoSlotInfo, type PhotoSlotKey, type Wedding } from "@/lib/wedding";
-import { BOUQUETS, OPENING_COLORS, bouquetSrc } from "@/lib/opening";
+import { BOUQUETS, OPENING_COLORS, SEALS, bouquetSrc, sealSrc } from "@/lib/opening";
 import { Card, Grid, PhotoGrid, PhotoPicker, Section, Text } from "./fields";
 import { Icon } from "./icons";
 
@@ -15,6 +15,7 @@ const POLAROIDS = [0, 2, 4, 6, 7, 9, 11];
 export default function OpeningEditor({ c, up, connected }: { c: Wedding; up: Up; connected: boolean }) {
   const o: Opening = { ...defaultWedding.opening, ...c.opening };
   o.bouquet = bouquetSrc(o.bouquet, defaultWedding.opening.bouquet);
+  o.seal = sealSrc(o.seal, defaultWedding.opening.seal);
   const set = (patch: Partial<Opening>) => up((d) => { d.opening = { ...defaultWedding.opening, ...d.opening, ...patch }; });
   const captions = Array.from({ length: 12 }, (_, i) => o.captions?.[i] ?? "");
   const setColor = (k: string, v: string) => {
@@ -114,6 +115,24 @@ export default function OpeningEditor({ c, up, connected }: { c: Wedding; up: Up
               <input type="checkbox" checked={o.dust !== false} onChange={(e) => set({ dust: e.target.checked })} />
               <span>Floating golden specks in the background</span>
             </label>
+          </div>
+        </Grid>
+      </Card>
+
+      <Card title="Wax seal">
+        <Grid>
+          <PhotoPicker label="Seal picture" value={o.seal} enabled={connected} keepPng maxEdge={800} library={false}
+            onChange={(v) => set({ seal: v })}
+            hint="A square PNG with a transparent background. It cracks in two when the envelope is opened. Remove it to use the drawn seal in the Wax seal color below." />
+          <div>
+            <span className="db-label">Included seals</span>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {SEALS.map(([src, name]) => (
+                <button key={src} type="button" className={`db-btn ${o.seal === src ? "" : "db-btn-ghost"}`} disabled={o.seal === src} onClick={() => set({ seal: src })}>
+                  {o.seal === src && <Icon name="check" size={16} />}{name}
+                </button>
+              ))}
+            </div>
           </div>
         </Grid>
       </Card>

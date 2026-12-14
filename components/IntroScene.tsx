@@ -7,7 +7,7 @@ import CoupleName from "./CoupleName";
 import SealBurst from "./SealBurst";
 import EnvButterflies from "./EnvButterflies";
 import { defaultWedding } from "@/lib/wedding";
-import { BOUQUETS, bouquetSrc, openingPalette, type OpeningPalette } from "@/lib/opening";
+import { BOUQUETS, bouquetSrc, sealSrc, openingPalette, type OpeningPalette } from "@/lib/opening";
 
 // closed → opening (seal + flap) → rising (card drawn out) → ready (card stays in the envelope, photos fan out,
 // "View Invitation" button) → leaving → open
@@ -43,6 +43,7 @@ export default function IntroScene({ stage, onOpen, onView }: { stage: Stage; gu
   const slots = wedding.photos.slots;
   const o = { ...defaultWedding.opening, ...wedding.opening };
   o.bouquet = bouquetSrc(o.bouquet, defaultWedding.opening.bouquet);
+  o.seal = sealSrc(o.seal, defaultWedding.opening.seal);
   const pal = useMemo(() => openingPalette(o.colors), [o.colors]);
   const cardPhoto = slots.card.d ?? slots.card.m;
   const sidePhotos = ([["l", slots.envLeft], ["r", slots.envRight], ["c", slots.envCenter]] as const)
