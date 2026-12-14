@@ -10,8 +10,8 @@ export const defaultWedding = {
   bride: "Kristine",
   groomFull: "Bhon Sapuay",
   brideFull: "Kristine Tiamzon",
-  monogram: ["B", "H"] as [string, string],
-  monogramImage: "/monogram/monogram-web.png", // shape-only PNG used as a CSS mask (made from monogram.png)
+  monogram: ["K", "B"] as [string, string],
+  monogramImage: "/monogram/monogram-web.png", // shape-only PNG used as a CSS mask (made from newMonogram.png)
   // the couple's names as lettering (loader, envelope card, hero); "" = typed names instead (made from coupleName.png)
   nameImage: "/monogram/couple-name.webp",
   // ivory lettering for the dark loading screen and the hero photo (made from coupleName.png); "" = nameImage
@@ -152,6 +152,24 @@ export const defaultWedding = {
         hidden: false,
       },
     ] as DressGroup[],
+    // the attire rows (picture on one side, heading, words and color circles on the other, sides alternating);
+    // when there is at least one, they replace the guide image, color circles and dropdowns above
+    attire: [
+      {
+        title: "Principal Sponsors",
+        subtitle: "",
+        text: "We would be delighted if our Principal Sponsors could grace the occasion in any of the following shades:",
+        image: "/images/details/sponsors.webp", // made from sponsors.png
+        colors: ["#BE6A52", "#E2A89A"],
+      },
+      {
+        title: "Guests",
+        subtitle: "Semi-Formal / Formal Attire",
+        text: "(earth tones, neutrals and soft colors)",
+        image: "/images/details/guest.webp", // made from guest.png
+        colors: ["#C9A688", "#AD896F", "#D99F93", "#BB7B67", "#9F5838", "#974225", "#565553"],
+      },
+    ] as AttireRow[],
   },
 
   // Personal letter shown when the link has ?to=<slug> (slug = full name, lowercased, dashes).
@@ -383,6 +401,7 @@ export const defaultWedding = {
       savedate: { m: "/images/savedate-m.webp", d: "/images/savedate-d.webp" },
       ceremony: { d: "/images/ceremony-d.webp" },
       reception: { d: "/images/reception-d.webp" },
+      schedule: { d: "/images/landscape/couples%20(6).webp" }, // above "Order of the Day" (fades out at the bottom)
       stay: { m: "/images/portrait/couples%20(3).webp", d: "/images/landscape/couples%20(3).webp" },
       dresscode: { m: "/images/portrait/couples%20(13).webp", d: "/images/portrait/couples%20(13).webp" },
       entourage: { m: "/images/portrait/couples%20(25).webp", d: "/images/portrait/couples%20(25).webp" },
@@ -390,7 +409,7 @@ export const defaultWedding = {
       thanks: { m: "/images/thanks-m.webp", d: "/images/thanks-d.webp" },
       card: { d: "/images/landscape/couples%20(13).webp" },
       // photos fanned out of the envelope, either side of the card (opening screen)
-      envLeft: { m: "/images/portrait/couples%20(13).webp" },
+      envLeft: { m: "/images/portrait/couples%20(3).webp" },
       envRight: { m: "/images/portrait/couples%20(15).webp" },
       envCenter: { m: "/images/portrait/couples%20(25).webp" },
     } as Record<PhotoSlotKey, PhotoSlot>,
@@ -425,6 +444,7 @@ export type Hotel = { name: string; address: string; mapUrl: string; note?: stri
 /** A place worth visiting near the venues (Explore section). credit/creditUrl: photo attribution, shown on the card. */
 export type Spot = { name: string; kind?: string; distance?: string; address?: string; note?: string; images: string[]; mapUrl?: string; credit?: string; creditUrl?: string; hidden?: boolean };
 /** One dropdown in the Dress Code section (Principal Sponsors, Guests, …). */
+export type AttireRow = { title: string; subtitle?: string; text?: string; image?: string; colors: string[]; hidden?: boolean };
 export type DressGroup = { title: string; gentlemen: string; ladies: string; colors: string[]; note?: string; image?: string; hidden?: boolean };
 export type StoryChapter = { when: string; title: string; text: string; image: string; side?: "auto" | "left" | "right" };
 /** Which side a chapter's photo sits on: alternating, unless the chapter sets it. */
@@ -443,6 +463,7 @@ export const photoSlotInfo = {
   savedate: "Save the Date background",
   ceremony: "Ceremony venue",
   reception: "Reception venue",
+  schedule: "Order of the Day photo",
   stay: "Where to Stay banner",
   dresscode: "Dress Code banner",
   entourage: "Entourage banner",

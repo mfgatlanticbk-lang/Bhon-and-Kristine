@@ -18,6 +18,7 @@ export default function DressCode() {
   const dc = wedding.dressCode;
   const groups = dc.showGroups === false ? [] : dc.groups.filter((g) => !g.hidden);
   const showMotif = dc.showMotif !== false && wedding.motif.length > 0;
+  const rows = (dc.attire ?? []).filter((r) => !r.hidden);
 
   return (
     <section id="dress-code" className="sec-cream">
@@ -33,6 +34,27 @@ export default function DressCode() {
       </div>
       <div className="section dress-body has-deco" style={{ paddingTop: 30 }}>
         <SectionDeco spots={["bl", "br"]} frame={false} />
+        {rows.length > 0 ? (
+          <div className="attire-rows">
+            {rows.map((r, i) => (
+                <article key={r.title + i} className={`attire-row reveal ${i % 2 ? "is-flip" : ""}`}>
+                  {r.image && <img className="attire-pic" src={r.image} alt={`${r.title} attire`} loading="lazy" decoding="async" />}
+                  <div className="attire-copy">
+                    <h3 className="attire-title">{r.title}</h3>
+                    {r.subtitle && <p className="attire-subtitle">{r.subtitle}</p>}
+                    {r.text && <p className="attire-text">{r.text}</p>}
+                  </div>
+                  {r.colors.length > 0 && (
+                    <ul className="attire-sw" aria-label={`${r.title} colors`}>
+                      {r.colors.map((c, k) => (
+                        <li key={c + k} className="attire-dot" style={{ background: c }} title={c} />
+                      ))}
+                    </ul>
+                  )}
+                </article>
+            ))}
+          </div>
+        ) : <>
         {dc.showGuide !== false && dc.guideImage && (
           <figure className="dress-guide reveal d1">
             <img src={dc.guideImage} alt="Guest attire guide in the wedding colors" loading="lazy" decoding="async" />
@@ -93,6 +115,7 @@ export default function DressCode() {
             </div>
           )}
         </div>
+        </>}
       </div>
     </section>
   );

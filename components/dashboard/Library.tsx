@@ -2,6 +2,8 @@
 // "Choose from library": pick photos already in public/images/portrait and public/images/landscape.
 import { createContext, useContext, useEffect, useState } from "react";
 import type { Library } from "@/lib/library";
+import { Icon } from "./icons";
+import { PhotoViewer } from "./PhotoViewer";
 
 export const LibraryContext = createContext<Library>({ portrait: [], landscape: [] });
 export const useLibrary = () => useContext(LibraryContext);
@@ -19,11 +21,13 @@ export function LibraryPicker({ open, onClose, onPick, multiple, prefer = "portr
   const lib = useLibrary();
   const [folder, setFolder] = useState<Folder>(prefer);
   const [picked, setPicked] = useState<string[]>([]);
+  const [view, setView] = useState<number | null>(null);
 
   useEffect(() => {
     if (!open) return;
     setFolder(prefer);
     setPicked([]);
+    setView(null);
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
@@ -58,18 +62,22 @@ export function LibraryPicker({ open, onClose, onPick, multiple, prefer = "portr
           <p className="db-hint">No photos found in <code>public/images/{folder}</code>. Add photos there, run <code>pnpm images:webp public/images/{folder}</code>, then reload this page.</p>
         ) : (
           <div className="db-lib-grid">
-            {items.map((src) => {
+            {items.map((src, i) => {
               const n = picked.indexOf(src);
               return (
-                <button key={src} type="button" className={`db-lib-item ${n >= 0 ? "on" : ""} ${src === current ? "cur" : ""}`} onClick={() => choose(src)} title={nameOf(src)}>
-                  <img src={src} alt={nameOf(src)} loading="lazy" decoding="async" />
-                  <span>{nameOf(src)}</span>
-                  {n >= 0 && <b>{n + 1}</b>}
-                </button>
+                <div key={src} className={`db-lib-cell ${folder === "landscape" ? "is-land" : ""}`}>
+                  <button type="button" className={`db-lib-item ${n >= 0 ? "on" : ""} ${src === current ? "cur" : ""}`} onClick={() => choose(src)} title={nameOf(src)}>
+                    <img src={src} alt={nameOf(src)} loading="lazy" decoding="async" />
+                    <span>{nameOf(src)}</span>
+                    {n >= 0 && <b>{n + 1}</b>}
+                  </button>
+                  <button type="button" className="db-lib-view" onClick={() => setView(i)} aria-label={`View ${nameOf(src)} full size`} title="View full photo"><Icon name="eye" size={15} /></button>
+                </div>
               );
             })}
           </div>
         )}
+        <PhotoViewer items={items} index={view} onIndex={setView} onClose={() => setView(null)} />
         {multiple && (
           <div className="db-lib-foot">
             <span>{picked.length} selected</span>

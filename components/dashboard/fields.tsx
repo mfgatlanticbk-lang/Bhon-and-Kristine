@@ -3,6 +3,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { Icon } from "./icons";
 import { uploadFile } from "./upload";
 import { LibraryPicker } from "./Library";
+import { PhotoViewer } from "./PhotoViewer";
 
 export function Section({ id, title, desc, children }: { id: string; title: string; desc?: string; children: React.ReactNode }) {
   return (
@@ -300,13 +301,19 @@ export function PhotoPicker({ label, value, onChange, enabled = true, keepPng, m
   const input = useRef<HTMLInputElement>(null);
   const { busy, err, run } = useUploader(enabled);
   const [lib, setLib] = useState(false);
+  const [view, setView] = useState(false);
   const closeLib = useCallback(() => setLib(false), []);
   return (
     <div className="db-field">
       <span className="db-label">{label}</span>
       <div className={`db-photo ${audio ? "db-photo-audio" : ""}`}>
         <div className="db-photo-preview">
-          {value ? (audio ? <audio controls src={value} /> : <img src={value} alt="" />) : <span>None</span>}
+          {value ? (audio ? <audio controls src={value} /> : (
+            <button type="button" className="db-photo-zoom" onClick={() => setView(true)} aria-label="View full photo" title="View full photo">
+              <img src={value} alt="" />
+              <span className="db-zoom-badge" aria-hidden><Icon name="eye" size={14} /></span>
+            </button>
+          )) : <span>None</span>}
           {busy && <span className="db-photo-busy">Uploading…</span>}
         </div>
         <div className="db-photo-actions">
@@ -315,6 +322,7 @@ export function PhotoPicker({ label, value, onChange, enabled = true, keepPng, m
           {value && <button type="button" className="db-btn db-btn-ghost" onClick={() => onChange("")}>Remove</button>}
         </div>
         {library && <LibraryPicker open={lib} onClose={closeLib} prefer={prefer} current={value} onPick={([src]) => onChange(src)} />}
+        {!audio && value && <PhotoViewer items={[value]} index={view ? 0 : null} onIndex={() => {}} onClose={() => setView(false)} />}
         <input ref={input} type="file" accept={accept} hidden onChange={(e) => {
           const f = e.target.files?.[0];
           e.target.value = "";
@@ -336,6 +344,7 @@ export function PhotoGrid({ label, items, onChange, enabled = true, fixed, hint,
   const [progress, setProgress] = useState("");
   // library: "add" picks several to append; "replace" picks one for the slot in replaceAt
   const [lib, setLib] = useState<"add" | "replace" | null>(null);
+  const [view, setView] = useState<number | null>(null);
   const closeLib = useCallback(() => setLib(null), []);
   const onLibPick = (srcs: string[]) => {
     const at = replaceAt.current;
@@ -366,7 +375,10 @@ export function PhotoGrid({ label, items, onChange, enabled = true, fixed, hint,
       <div className="db-pgrid">
         {items.map((src, i) => (
           <figure key={src + i} className="db-pitem">
-            <img src={src} alt="" loading="lazy" />
+            <button type="button" className="db-photo-zoom" onClick={() => setView(i)} aria-label={`View photo ${i + 1}`} title="View full photo">
+              <img src={src} alt="" loading="lazy" />
+              <span className="db-zoom-badge" aria-hidden><Icon name="eye" size={14} /></span>
+            </button>
             <figcaption>
               <span className="db-num">{i + 1}</span>
               <span className="db-rowtools">
@@ -389,6 +401,7 @@ export function PhotoGrid({ label, items, onChange, enabled = true, fixed, hint,
           </button>
         )}
       </div>
+      <PhotoViewer items={items} index={view} onIndex={setView} onClose={() => setView(null)} />
       <LibraryPicker open={lib !== null} onClose={closeLib} prefer={prefer} multiple={lib === "add"}
         current={lib === "replace" && replaceAt.current !== null ? items[replaceAt.current] : undefined}
         onPick={onLibPick} onUpload={lib === "replace" ? () => input.current?.click() : undefined} />

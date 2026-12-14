@@ -1,5 +1,5 @@
 "use client";
-import { defaultWedding, type DressGroup, type Wedding } from "@/lib/wedding";
+import { defaultWedding, type AttireRow, type DressGroup, type Wedding } from "@/lib/wedding";
 import { Area, Card, ObjectList, PhotoPicker, Section, Text } from "./fields";
 import { SlotEditor } from "./OpeningEditor";
 
@@ -25,6 +25,25 @@ export default function DressCodeEditor({ c, up, connected }: { c: Wedding; up: 
       <Card title="Banner photo">
         <SlotEditor c={c} slot="dresscode" up={up} connected={connected} />
         <Text label="Line under the title" value={dc.subtitle ?? ""} onChange={(v) => set({ subtitle: v })} hint="e.g. For our guests. Leave empty to hide it." />
+      </Card>
+
+      <Card title="Attire rows">
+        <small className="db-hint">A picture on one side with the heading, words and color circles on the other; sides alternate on wider screens; on phones the picture sits on top.
+          While there is at least one row, the attire guide, color circles and group dropdowns below are not shown.</small>
+        <ObjectList<AttireRow> label="Rows" items={dc.attire ?? []} uploadsEnabled={connected} addLabel="Add row"
+          onChange={(v) => set({ attire: v })}
+          make={() => ({ title: "", subtitle: "", text: "", image: "", colors: [], hidden: false })}
+          titleOf={(it) => it.title} subOf={(it) => (it.hidden ? "hidden" : "")}
+          fields={[
+            { key: "title", label: "Heading", wide: true }, { key: "subtitle", label: "Line under the heading (optional)", wide: true },
+            { key: "text", label: "Words", type: "area" }, { key: "image", label: "Picture", type: "photo", wide: true },
+            { key: "colors", label: "Colors", type: "colors" },
+          ]}
+          extra={(it, i) => (
+            <Check checked={!it.hidden} onChange={(v) => set({ attire: (dc.attire ?? []).map((r, k) => (k === i ? { ...r, hidden: !v } : r)) })}>
+              Show this row on the site
+            </Check>
+          )} />
       </Card>
 
       <Card title="Attire guide">
