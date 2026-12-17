@@ -75,6 +75,7 @@ function doPost(e) {
     case 'driveFolder': return json(driveFolder());               // dashboard nav → Google Drive
     case 'rsvps':       return json({ ok: true, rows: readRsvps() });
     case 'updateRsvp':  return json(updateRsvp(d));
+    case 'entourageRsvp': return json(entourageRsvp(d));        // website: an approved Entourage member confirms seats
     case 'deleteRsvp':  return json(deleteRsvp(d));
     case 'saveInvites': return json(writeInvites(d.invites, d.loaded));
     default:            return json({ ok: false, error: 'Unknown action' });
@@ -219,9 +220,10 @@ function driveFolder() {
 
 function saveRsvp(d) {
   var name = String(d.name || '').slice(0, 120);
-  if (!name || (d.attending !== 'yes' && d.attending !== 'no')) return { ok: false, error: 'Invalid RSVP' };
+  // 'request' = a name not on the guest list asking to be added (with a message for the couple)
+  if (!name || ['yes', 'no', 'request'].indexOf(d.attending) === -1) return { ok: false, error: 'Invalid RSVP' };
   rsvpAppend({ submittedAt: d.submittedAt || new Date().toISOString(), name: name, attending: d.attending,
-    guests: Number(d.guests) || 0, phone: String(d.phone || '').slice(0, 30),
+    guests: Number(d.guests) || 0, companions: String(d.companions || '').slice(0, 1000), phone: String(d.phone || '').slice(0, 30),
     message: String(d.message || '').slice(0, 1000), link: d.guestLink });
   return { ok: true };
 }
@@ -235,11 +237,12 @@ var RSVP_COLS = {
   name: ['name', 'full name', 'guest'],
   attending: ['attending', 'reply', 'response', 'rsvp'],
   guests: ['guests', 'pax', 'seats', 'number of guests'],
+  companions: ['companions', 'coming with', 'plus ones', 'plus one'],
   phone: ['phone', 'phone number', 'mobile', 'mobile number', 'contact', 'contact number'],
   message: ['message', 'wish', 'wishes', 'note'],
   link: ['personal link', 'link', 'invite']
 };
-var RSVP_TITLES = { submittedAt: 'Submitted At', name: 'Name', attending: 'Attending', guests: 'Guests', phone: 'Phone', message: 'Message', link: 'Personal Link' };
+var RSVP_TITLES = { submittedAt: 'Submitted At', name: 'Name', attending: 'Attending', guests: 'Guests', companions: 'Companions', phone: 'Phone', message: 'Message', link: 'Personal Link' };
 
 /** The RSVP sheet and the column number of each field (missing columns are added to the header row). */
 function rsvpSheet() {
@@ -270,6 +273,7 @@ function rsvpAppend(o) {
   row[t.col.name - 1] = safeCell(o.name);
   row[t.col.attending - 1] = o.attending;
   row[t.col.guests - 1] = Number(o.guests) || 0;
+  row[t.col.companions - 1] = safeCell(o.companions || '');
   row[t.col.phone - 1] = safeCell(o.phone || '');
   row[t.col.message - 1] = safeCell(o.message || '');
   row[t.col.link - 1] = safeCell(o.link || '');
@@ -341,6 +345,7 @@ function readRsvps() {
       name: String(r[c.name - 1]).trim(),
       attending: attending,
       guests: attending === 'yes' ? (guests > 0 ? guests : 1) : (guests > 0 ? guests : 0),
+      companions: String(r[c.companions - 1]).trim(),
       phone: String(r[c.phone - 1]).trim(),
       message: String(r[c.message - 1]).trim(),
       guestLink: String(r[c.link - 1]).trim()
@@ -516,6 +521,37 @@ function onEdit(e) {
   if (lastRow < first) return;
   var rows = sh.getRange(first, 1, lastRow - first + 1, 4).getValues();
   rows.forEach(function (r) { if (String(r[0]).trim()) syncRsvp(String(r[0]).trim(), toStatus(r[3])); });
+}
+
+/**
+ * An approved Entourage member answered the RSVP search: their row (made when they accepted) gets the seats
+ * they'll use, the people coming with them, their phone and a message. It never adds a second row.
+ */
+function entourageRsvp(d) {
+  var slug = slugify(d.to);
+  var message = String(d.message || '').trim().slice(0, 1000);
+  if (!slug || message.length < 3) return { ok: false, error: 'Invalid RSVP' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var inv = null;
+    (readInvites() || []).forEach(function (i) { if (slugify(i.name) === slug) inv = i; });
+    if (!inv) return { ok: false, error: 'Invite not found' };
+    if (inv.status !== 'approved') return { ok: false, error: 'Not approved' };
+    var t = rsvpSheet(), row = rsvpRowFor(t, slug);
+    if (!row) { syncRsvp(inv.name, 'approved'); row = rsvpRowFor(t, slug); }
+    if (!row) return { ok: false, error: 'Invite not found' };
+    var guests = Math.max(1, Math.min(20, Number(d.guests) || 1)); // checked against the reserved seats by the website
+    t.sh.getRange(row, t.col.attending).setValue('yes');
+    t.sh.getRange(row, t.col.guests).setValue(guests);
+    t.sh.getRange(row, t.col.companions).setValue(safeCell(guests > 1 ? String(d.companions || '').slice(0, 1000) : ''));
+    if (d.phone) t.sh.getRange(row, t.col.phone).setValue(safeCell(String(d.phone).slice(0, 30)));
+    t.sh.getRange(row, t.col.message).setValue(safeCell(message));
+    t.sh.getRange(row, t.col.submittedAt).setValue(new Date().toISOString());
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /** Public: after answering (yes or no), the invitee leaves a message. It goes on their RSVP row, so it shows on the wishes wall. */

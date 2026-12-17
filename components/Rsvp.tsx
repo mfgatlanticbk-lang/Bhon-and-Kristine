@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useWedding } from "./WeddingProvider";
-import { findInvite, type GuestEntry, type RsvpMode } from "@/lib/wedding";
+import { findInvite, type RsvpMode } from "@/lib/wedding";
+import type { FoundGuest } from "@/lib/guestList";
 import Photo from "./Photo";
 import Monogram from "./Monogram";
 import { IconArrow } from "./Icons";
@@ -61,13 +62,18 @@ export default function Rsvp() {
 }
 
 function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadline: string; maxGuests: number; mode: RsvpMode; defaultName: string; onClose: () => void }) {
+  const { groom, bride } = useWedding();
+  const couple = `${groom} & ${bride}`;
   const search = mode === "search";
   const [status, setStatus] = useState<Status>("idle");
   const [name, setName] = useState(search ? "" : defaultName);
-  const [picked, setPicked] = useState<GuestEntry | null>(null);
+  const [picked, setPicked] = useState<FoundGuest | null>(null);
+  // search mode: the name isn't on the list, so they leave a message for the couple (and ask to be added)
+  const [request, setRequest] = useState(false);
   const [phone, setPhone] = useState("");
   const [attending, setAttending] = useState<"yes" | "no" | "">("");
   const [guests, setGuests] = useState(1);
+  const [companions, setCompanions] = useState<string[]>([]);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const first = useRef<HTMLInputElement>(null);
@@ -83,10 +89,16 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
   }, [onClose, defaultName, search]);
 
   const seats = search ? picked?.pax ?? 1 : maxGuests;
-  const pick = (g: GuestEntry | null) => {
-    setPicked(g); setName(g?.name ?? ""); setGuests(g?.pax ?? 1); setAttending(""); setErr("");
+  const ent = picked?.entourage;
+  const entApproved = ent?.status === "approved";
+  const pick = (g: FoundGuest | null) => {
+    setPicked(g); setName(g?.name ?? ""); setGuests(g?.pax ?? 1); setCompanions([]); setErr(""); setRequest(false);
+    // the Entourage is already confirmed: straight to seats, companions and a message
+    setAttending(g?.entourage?.status === "approved" ? "yes" : "");
     if (!g) setTimeout(() => first.current?.focus({ preventScroll: true }), 60);
   };
+  const notListed = (typed: string) => { setPicked(null); setName(typed); setAttending(""); setErr(""); setRequest(true); };
+  const inviteHref = ent ? `/?to=${encodeURIComponent(ent.link)}` : "";
   const answer = (v: "yes" | "no") => {
     setAttending(v); setErr("");
     // bring the newly revealed details into view
@@ -94,14 +106,21 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
     else body.current?.scrollTo({ top: 0 });
   };
   // search mode reveals one question at a time: find your name → will you attend? → the details
-  const step = !search ? 0 : !picked ? 1 : !attending ? 2 : 3;
+  const step = !search ? 0 : request ? 3 : !picked ? 1 : !attending ? 2 : 3;
+  // everyone coming besides the guest: one name each
+  const party = attending === "yes" ? Math.min(guests, seats) : 1;
+  const others = Array.from({ length: party - 1 }, (_, i) => companions[i] ?? "");
+  const setCompanion = (i: number, v: string) => setCompanions((cur) => { const next = [...cur]; next[i] = v.slice(0, 80); return next; });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (search && !picked) return setErr("Please search for your name and select it.");
+    if (search && !picked && !request) return setErr("Please search for your name and select it.");
     if (!name.trim()) return setErr("Please enter your name.");
-    if (!attending) return setErr("Please let us know if you can attend.");
-    if ((attending === "yes" || phone.trim()) && !/^\+?[0-9][0-9 ()\-.]{6,19}$/.test(phone.trim())) return setErr("Please enter a valid phone number.");
+    if (!attending && !request) return setErr("Please let us know if you can attend.");
+    const missing = others.findIndex((c) => c.trim().length < 2);
+    if (missing !== -1) return setErr(`Please enter the name of guest ${missing + 2} coming with you.`);
+    const needPhone = attending === "yes" && !ent && !request;
+    if ((needPhone || phone.trim()) && !/^\+?[0-9][0-9 ()\-.]{6,19}$/.test(phone.trim())) return setErr("Please enter a valid phone number.");
     if (msg.trim().length < 3) return setErr("Please leave a short message for the couple.");
     setErr("");
     setStatus("sending");
@@ -109,7 +128,8 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
       const res = await fetch("/api/rsvp", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: name.trim(), attending, guests: attending === "yes" ? guests : 0, phone: phone.trim(), message: msg.trim(),
+          name: name.trim(), attending: request ? "request" : attending, guests: attending === "yes" && !request ? party : 0, phone: phone.trim(), message: msg.trim(),
+          companions: request ? [] : others.map((c) => c.trim().replace(/\s+/g, " ")),
           guestLink: new URLSearchParams(window.location.search).get("to") ?? "",
         }),
       });
@@ -158,12 +178,23 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
     <>
       {attending === "yes" && seats > 1 && (
         <div className="rm-field rm-guests">
-          <span className="rm-label">{search ? "How many of you are coming?" : "Guests"} <em>(including you, up to {seats})</em></span>
-          <PaxPicker max={seats} value={Math.min(guests, seats)} onChange={setGuests} />
+          <span className="rm-label">
+            {search ? `${seats} seats are reserved for you. How many will you use?` : "Guests"} <em>(including you{search ? "" : `, up to ${seats}`})</em>
+          </span>
+          <PaxPicker max={seats} value={party} onChange={setGuests} />
         </div>
       )}
+      {others.length > 0 && (
+        <fieldset className="rm-field rm-companions">
+          <legend className="rm-label">Who’s coming with you? <em>(full name{others.length > 1 ? "s" : ""})</em></legend>
+          {others.map((c, i) => (
+            <input key={i} value={c} onChange={(e) => setCompanion(i, e.target.value)} autoComplete="off" autoCapitalize="words"
+              aria-label={`Guest ${i + 2} full name`} placeholder={`Guest ${i + 2}: full name`} maxLength={80} />
+          ))}
+        </fieldset>
+      )}
       <label className="rm-field">
-        <span className="rm-label">Phone number {attending === "no" && <em>(optional)</em>}</span>
+        <span className="rm-label">Phone number {(attending !== "yes" || ent || request) && <em>(optional)</em>}</span>
         <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value.slice(0, 20))} autoComplete="tel" placeholder="e.g. 0917 123 4567" />
       </label>
       <label className="rm-field">
@@ -177,7 +208,7 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
 
   return (
     <div className="rm" role="dialog" aria-modal="true" aria-labelledby="rm-title" onClick={onClose}>
-      <div className={`rm-card ${search ? "rm-card-search" : ""} ${search && !picked && status !== "done" ? "rm-card-find" : ""} ${search && attending && status !== "done" ? "rm-card-details" : ""}`} onClick={(e) => e.stopPropagation()}>
+      <div className={`rm-card ${search ? "rm-card-search" : ""} ${search && !picked && !request && status !== "done" ? "rm-card-find" : ""} ${search && (attending || request) && status !== "done" ? "rm-card-details" : ""}`} onClick={(e) => e.stopPropagation()}>
         <span className="rm-frame" aria-hidden />
         <button className="rm-close" onClick={onClose} aria-label="Close">
           <svg viewBox="0 0 24 24" aria-hidden><path d="M6 6l12 12M18 6 6 18" /></svg>
@@ -188,10 +219,13 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
             <div className="rm-seal"><Monogram /></div>
             <h3 className="rm-title">Thank you{name ? `, ${name.trim().split(/\s+/)[0]}` : ""}!</h3>
             <p className="rm-lead">
-              {attending === "yes"
-                ? search ? `${guests === 1 ? "Your seat is" : `${guests} seats are`} confirmed. We can’t wait to celebrate with you.` : "Your seat is saved. We can’t wait to celebrate with you."
+              {request
+                ? `Your message is on its way to ${couple}. Please also message them directly so they can add you to the guest list.`
+                : attending === "yes"
+                ? search ? `${ent ? "As part of our Entourage, your RSVP is approved. " : ""}${party === 1 ? "Your seat is" : `${party} seats are`} confirmed. We can’t wait to celebrate with you.` : "Your seat is saved. We can’t wait to celebrate with you."
                 : "You’ll be missed. Thank you for letting us know."}
             </p>
+            {ent && <a className="rm-link" href={inviteHref}>Open your special invitation →</a>}
             {msg.trim() && <button className="rm-link" onClick={seeWishes}>See your wish on our wall →</button>}
             <button className="rm-submit" onClick={onClose}>Close</button>
           </div>
@@ -218,9 +252,31 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
 
             <div className="rm-body" ref={body}>
               {search ? (
-                !picked ? <GuestFinder inputRef={first} onPick={pick} /> : (
+                request ? (
+                  <div className="rm-stage rm-reveal" key="request">
+                    <div className="rm-note">
+                      <strong>We couldn’t find you on our guest list</strong>
+                      <span>Our wedding is by invitation. Please message {couple} so they can add you, and leave them a few words below.</span>
+                      <button type="button" className="rm-sum-change" onClick={() => { setRequest(false); setTimeout(() => first.current?.focus({ preventScroll: true }), 60); }}>Search again</button>
+                    </div>
+                    <label className="rm-field">
+                      <span className="rm-label">Your full name</span>
+                      <input value={name} onChange={(e) => setName(e.target.value.slice(0, 120))} autoComplete="name" placeholder="e.g. Juan Dela Cruz" maxLength={120} />
+                    </label>
+                    {details}
+                  </div>
+                ) : !picked ? <GuestFinder inputRef={first} onPick={pick} onNotListed={notListed} /> : (
                   <div className="rm-stage" key={picked.name}>
-                    {!attending ? (
+                    {ent && !entApproved ? (
+                      <>
+                        <GuestTicket guest={picked} onReset={() => pick(null)} />
+                        <div className="rm-note rm-note-ent">
+                          <strong>You’re part of our Entourage{ent.role ? ` · ${ent.role}` : ""}</strong>
+                          <span>We prepared a special invitation just for you. Please open it to give us your answer.</span>
+                          <a className="rm-submit rm-ent-open" href={inviteHref}>Open your special invitation</a>
+                        </div>
+                      </>
+                    ) : !attending ? (
                       <>
                         <GuestTicket guest={picked} onReset={() => pick(null)} />
                         {choices}
@@ -228,14 +284,23 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
                     ) : (
                       <div className="rm-reveal" key={attending}>
                         {/* answered: the place card and the two big buttons fold into one line */}
-                        <div className={`rm-sum rm-sum-${attending}`}>
+                        <div className={`rm-sum rm-sum-${attending} ${ent ? "rm-sum-ent" : ""}`}>
                           <span className="rm-sum-seal" aria-hidden>{initials(picked.name)}</span>
                           <div className="rm-sum-text">
                             <strong>{picked.name}</strong>
-                            <small>{attending === "yes" ? "♥ Joyfully accepts" : "✉ Regretfully declines"}</small>
+                            <small>{ent ? `✓ Part of our Entourage${ent.role ? ` · ${ent.role}` : ""}` : attending === "yes" ? "♥ Joyfully accepts" : "✉ Regretfully declines"}</small>
                           </div>
-                          <button type="button" className="rm-sum-change" onClick={() => setAttending("")}>Change</button>
+                          {ent
+                            ? <button type="button" className="rm-sum-change" onClick={() => pick(null)}>Not you?</button>
+                            : <button type="button" className="rm-sum-change" onClick={() => setAttending("")}>Change</button>}
                         </div>
+                        {ent && (
+                          <div className="rm-note rm-note-ent">
+                            <strong>Your RSVP is already approved</strong>
+                            <span>Thank you for being part of our Entourage! {seats > 1 ? "Let us know how many of your reserved seats you’ll use, and " : ""}{seats > 1 ? "leave" : "Leave"} us a few words below.</span>
+                            <a className="rm-link" href={inviteHref}>View your special invitation →</a>
+                          </div>
+                        )}
                         {details}
                       </div>
                     )}
@@ -262,7 +327,7 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
               {status === "error" && <p className="rm-err" role="alert">Sorry, we couldn&apos;t send your RSVP. Please try again or message the couple directly.</p>}
             </div>
 
-            {search && picked && !attending && (
+            {search && picked && !attending && !ent && (
               <footer className="rm-foot rm-foot-hint" aria-hidden>
                 <span className="rm-sprig">
                   <svg viewBox="0 0 64 12"><path d="M0 6h24M40 6h24" /><path d="M32 1c-3 2-4 4-4 5s1 3 4 5c3-2 4-4 4-5s-1-3-4-5z" /></svg>
@@ -270,10 +335,11 @@ function RsvpModal({ deadline, maxGuests, mode, defaultName, onClose }: { deadli
                 <small>Tap your answer to continue</small>
               </footer>
             )}
-            {(!search || attending) && (
+            {(!search || attending || request) && (
               <footer className="rm-foot">
                 <button className="rm-submit" disabled={status === "sending"}>
-                  {status === "sending" ? "Sending…" : !search ? "Send RSVP" : attending === "yes" ? (guests > 1 ? `Confirm ${guests} seats` : "Confirm my seat") : "Send my regrets"}
+                  {status === "sending" ? "Sending…" : !search ? "Send RSVP" : request ? "Send my message"
+                    : attending === "yes" ? (party > 1 ? `Confirm ${party} seats` : ent ? "Send my message" : "Confirm my seat") : "Send my regrets"}
                 </button>
               </footer>
             )}

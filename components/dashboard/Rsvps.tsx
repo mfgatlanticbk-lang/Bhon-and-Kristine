@@ -144,9 +144,9 @@ export default function Rsvps({ children, connected, invites = [], customRoles =
 
   const csv = () => {
     const c = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const head = ["Name", "Reply", "Pax", ...(search ? ["Reserved"] : []), "Phone", "Table", "Message", "Submitted", "Personal link"];
+    const head = ["Name", "Reply", "Pax", ...(search ? ["Reserved"] : []), "Coming with", "Phone", "Table", "Message", "Submitted", "Personal link"];
     const body = shown.map((l) => [l.name, l.waiting ? "no reply" : l.attending, l.attending === "yes" ? l.guests : "", ...(search ? [l.pax ?? ""] : []),
-      l.phone ?? "", tableOf(l), l.message, l.submittedAt, l.guestLink]);
+      l.attending === "yes" ? l.companions ?? "" : "", l.phone ?? "", tableOf(l), l.message, l.submittedAt, l.guestLink]);
     const blob = new Blob(["﻿" + [head, ...body].map((r) => r.map(c).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     Object.assign(document.createElement("a"), { href: url, download: "rsvps.csv" }).click();

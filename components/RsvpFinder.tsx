@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import type { GuestEntry } from "@/lib/wedding";
+import type { FoundGuest } from "@/lib/guestList";
 
 const MIN = 1;
 const letters = (s: string) => s.replace(/[^\p{L}\p{N}]/gu, "").length;
@@ -25,15 +25,17 @@ function Highlight({ name, query }: { name: string; query: string }) {
 }
 
 /** Step 1 (search mode): type part of your name, pick it from live suggestions. */
-export function GuestFinder({ inputRef, onPick }: { inputRef: React.RefObject<HTMLInputElement | null>; onPick: (g: GuestEntry) => void }) {
+export function GuestFinder({ inputRef, onPick, onNotListed }: {
+  inputRef: React.RefObject<HTMLInputElement | null>; onPick: (g: FoundGuest) => void; onNotListed: (typed: string) => void;
+}) {
   const [q, setQ] = useState("");
-  const [res, setRes] = useState<{ matches: GuestEntry[]; suggestions: GuestEntry[] } | null>(null);
+  const [res, setRes] = useState<{ matches: FoundGuest[]; suggestions: FoundGuest[] } | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [active, setActive] = useState(0);
   const listId = useId();
   const reqId = useRef(0);
-  const cache = useRef(new Map<string, { matches: GuestEntry[]; suggestions: GuestEntry[] }>());
+  const cache = useRef(new Map<string, { matches: FoundGuest[]; suggestions: FoundGuest[] }>());
 
   useEffect(() => {
     const term = q.trim();
@@ -119,7 +121,9 @@ export function GuestFinder({ inputRef, onPick }: { inputRef: React.RefObject<HT
                           className={i === active ? "on" : ""} onMouseEnter={() => setActive(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => onPick(g)}>
                           <span className="rf-ini" aria-hidden>{initials(g.name)}</span>
                           <span className="rf-name">{res.matches.length ? <Highlight name={g.name} query={q} /> : g.name}</span>
-                          <span className="rf-seat">{g.pax} {g.pax === 1 ? "seat" : "seats"}</span>
+                          {g.entourage
+                            ? <span className="rf-seat rf-seat-ent">Entourage</span>
+                            : <span className="rf-seat">{g.pax} {g.pax === 1 ? "seat" : "seats"}</span>}
                         </button>
                       </li>
                     ))}
@@ -128,8 +132,16 @@ export function GuestFinder({ inputRef, onPick }: { inputRef: React.RefObject<HT
                 {!options.length && (
                   <div className="rf-none">
                     <strong>No name matches “{q.trim()}”</strong>
-                    <span>Try only your first or last name, as written on your invitation. Still nothing? Message the couple.</span>
+                    <span>Try only your first or last name, as written on your invitation. Still not on the list? Please message the couple so they can add you, and leave them a few words here.</span>
+                    <button type="button" className="rf-none-btn" onMouseDown={(e) => e.preventDefault()} onClick={() => onNotListed(q.trim())}>
+                      Leave a message for the couple
+                    </button>
                   </div>
+                )}
+                {!!options.length && (
+                  <button type="button" className="rf-notme" onMouseDown={(e) => e.preventDefault()} onClick={() => onNotListed(q.trim())}>
+                    Can’t find your name? <u>Leave a message for the couple</u>
+                  </button>
                 )}
               </>
             )}
@@ -141,7 +153,7 @@ export function GuestFinder({ inputRef, onPick }: { inputRef: React.RefObject<HT
 }
 
 /** Step 2 header: the found guest, shown like a place card. */
-export function GuestTicket({ guest, onReset }: { guest: GuestEntry; onReset: () => void }) {
+export function GuestTicket({ guest, onReset }: { guest: FoundGuest; onReset: () => void }) {
   const first = guest.name.trim().split(/\s+/)[0];
   return (
     <div className="rt">

@@ -1,6 +1,7 @@
 import { defaultWedding, mergeContent, type Wedding } from "./wedding";
 import { appsScriptConfigured, scriptGet } from "./appsScript";
 import { normalizeInvites } from "./entourage";
+import { defaultGuestList } from "./guestListData";
 
 export const CONTENT_TAG = "wedding-content";
 
@@ -28,6 +29,8 @@ export async function getContent(opts: { fresh?: boolean } = {}): Promise<Loaded
         if (v && typeof v === "object" && !Array.isArray(v)) (content.photos.slots as Record<string, unknown>)[k] = { ...v };
       }
     }
+    // the built-in guest list until one is saved from the dashboard
+    if (!Array.isArray(content.rsvp.guestList) || !content.rsvp.guestList.length) content.rsvp.guestList = defaultGuestList;
     const sheetInvites = normalizeInvites(res.invites); // [] until the Invites tab exists
     content.invites = sheetInvites.length ? sheetInvites : defaultWedding.invites; // the built-in entourage until the tab has names
     // the current Code.gs always sends `invites` (null when the tab is missing); older deployments don't send it

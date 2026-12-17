@@ -5,7 +5,7 @@ import { Icon } from "./icons";
 import { clampPax } from "./GuestList";
 import { ConfirmDialog, EditGuestDialog, EditReplyDialog, type ReplyDraft } from "./ReplyDialog";
 
-export type Row = { row?: number; submittedAt: string; name: string; attending: string; guests: number; phone?: string; message: string; guestLink: string };
+export type Row = { row?: number; submittedAt: string; name: string; attending: string; guests: number; companions?: string; phone?: string; message: string; guestLink: string };
 /** One line of the table: a reply from the sheet, or (search mode) a guest-list name that hasn't replied. */
 export type Line = Row & { pax?: number; waiting?: boolean; viaInvite?: boolean; entourage?: boolean };
 
@@ -108,6 +108,7 @@ export default function ReplyRow({ l, n, table, onTable, hidden, onToggleHidden,
       <td className="db-rs-n">{n}</td>
       <td className="db-rs-name" title={[l.guestLink && `Personal invite: ${l.guestLink}`, l.row && `Sheet row ${l.row}`].filter(Boolean).join(" · ")}>
         <span className="db-rs-nm">{l.name || <em>(no name)</em>}</span>
+        {attending === "yes" && !!l.companions?.trim() && <small className="db-rs-with">with {l.companions}</small>}
         {l.entourage ? <span className="db-rs-tag db-rs-tag-ent" title="Entourage: answers through their personal invite link">entourage</span>
           : (l.guestLink || l.viaInvite) && <span className="db-rs-tag" title={l.viaInvite ? "Answered their personal invite" : undefined}>invite</span>}
         {!!l.message?.trim() && (
@@ -130,7 +131,7 @@ export default function ReplyRow({ l, n, table, onTable, hidden, onToggleHidden,
         )}
       </td>
       <td className="db-rs-reply"><span className={`db-rs-pill db-rs-${attending === "yes" || attending === "no" ? attending : "wait"}`}>
-        {l.waiting ? "No reply" : attending === "yes" ? "Attending" : attending === "no" ? "Declined" : attending || "—"}
+        {l.waiting ? "No reply" : attending === "yes" ? "Attending" : attending === "no" ? "Declined" : attending === "request" ? "Not on list" : attending || "—"}
       </span></td>
       <td className="db-rs-num db-rs-pax" data-label="Pax">{attending === "yes" ? l.guests : "–"}{l.pax ? <small>/{l.pax}</small> : null}</td>
       <td className={`db-rs-phone ${l.phone ? "" : "is-empty"}`} data-label="Phone">{l.phone ? <a href={`tel:${l.phone.replace(/[^\d+]/g, "")}`}>{l.phone}</a> : "–"}</td>
