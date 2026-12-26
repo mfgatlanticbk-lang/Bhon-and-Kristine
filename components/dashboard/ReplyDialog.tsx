@@ -135,7 +135,7 @@ export function EditReplyDialog({ draft, set, isNew, hasGuest, busy, err, onSave
   );
 }
 
-/** A guest-list name with no reply yet: rename it or change its seats (saved with the dashboard's Save). */
+/** A guest-list name with no reply yet: rename it or change its seats (saves on its own). */
 export function EditGuestDialog({ draft, set, err, onSave, onClose, onRecord, onRemove }: {
   draft: { name: string; seats: number }; set: (d: { name: string; seats: number }) => void; err: string;
   onSave: () => void; onClose: () => void; onRecord: () => void; onRemove: () => void;
@@ -163,9 +163,8 @@ export function EditGuestDialog({ draft, set, err, onSave, onClose, onRecord, on
             <button type="button" className="db-modal-link" onClick={onRemove}><Icon name="trash" size={14} />Remove from guest list</button>
           </div>
           <button type="button" className="db-btn db-btn-ghost" onClick={onClose}>Cancel</button>
-          <button type="submit" className="db-btn db-btn-primary">Done</button>
+          <button type="submit" className="db-btn db-btn-primary">Save changes</button>
         </div>
-        <p className="db-modal-foot-hint">Changes to the guest list are kept when you press <b>Save</b> in the dashboard.</p>
       </form>
     </Modal>
   );

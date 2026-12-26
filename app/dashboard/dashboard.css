@@ -655,6 +655,12 @@
 /* responses: message under the name, inline edit, and "needs a table" alert */
 .db-rs-name { white-space: normal !important; }
 .db-rs-nm { white-space: nowrap; }
+.db-rs-nmbtn { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: text; }
+.db-rs-nmbtn svg { margin-left: 6px; color: #b3a79b; vertical-align: -1px; }
+.db-rs-nmbtn:hover { color: var(--db-brand); text-decoration: underline dotted; text-underline-offset: 3px; }
+.db-rs-rename { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.db-rs-rename .db-rs-ed { flex: 1 1 180px; width: auto; }
+.db-rs-rename .db-rs-ed-err { flex-basis: 100%; margin: 0; white-space: normal; }
 .db-rs-with { display: block; margin-top: 2px; font-size: .78rem; color: var(--db-soft); white-space: normal; }
 .db-rs-msgbtn { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; padding: 0 7px; border: 1px solid var(--db-line); border-radius: 999px; background: #fff; font: 500 11px/18px var(--font-body); color: var(--db-soft); cursor: pointer; vertical-align: 1px; }
 .db-rs-msgbtn:hover, .db-rs-msgbtn.on { border-color: var(--db-gold); color: var(--db-brand); }
@@ -691,6 +697,9 @@
   .db-rs-resp td.needs-table { padding: 4px 6px !important; border-radius: 8px; background: #fff5e0 !important; }
   .db-rs-resp .db-rs-msgtext { max-width: none; }
   .db-rs-resp .db-rs-nm { white-space: normal; }
+  .db-rs-resp .db-rs-nmbtn { min-height: 32px; }
+  .db-rs-resp .db-rs-rename .db-rs-ed { flex-basis: 120px; min-width: 0; height: 40px; font-size: 16px; }
+  .db-rs-resp .db-rs-rename .db-rs-save { height: 40px; }
   /* editing on a phone: everything stacks */
   .db-rs-resp tr.is-editing { grid-template-columns: 1fr 1fr; grid-template-areas: "name name" "reply pax" "phone phone" "act act"; border-color: var(--db-gold); background: #fffaf2; }
   .db-rs-resp tr.is-editing td { background: none !important; }

@@ -14,10 +14,12 @@ const REFRESH_MS = 60_000;
 const yesNo = (v: string) => { const t = String(v || "").trim().toLowerCase(); return /^(y|yes|attending|accept)/.test(t) ? "yes" : /^(n|no|not|decline)/.test(t) ? "no" : t; };
 const time = (s: string) => { const t = Date.parse(s); return Number.isNaN(t) ? 0 : t; };
 
-export default function Rsvps({ children, connected, invites = [], customRoles = [], guestList, onGuestList, hidden = [], onToggleHidden, tables = {}, onSetTable, couple = "" }: {
+export default function Rsvps({ children, connected, invites = [], customRoles = [], guestList, onGuestList, hidden = [], onToggleHidden, tables = {}, onSetTable, onQuickSave, couple = "" }: {
   children?: React.ReactNode; connected: boolean; invites?: Invite[]; customRoles?: CustomRole[];
-  guestList?: GuestEntry[]; onGuestList?: (v: GuestEntry[]) => void; hidden?: string[]; onToggleHidden?: (id: string) => void;
+  guestList?: GuestEntry[]; onGuestList?: (v: GuestEntry[] | ((cur: GuestEntry[]) => GuestEntry[])) => void; hidden?: string[]; onToggleHidden?: (id: string) => void;
   tables?: Record<string, string>; onSetTable?: (key: string, table: string) => void; couple?: string;
+  /** Save the change made right after this call, without waiting for the Save button. */
+  onQuickSave?: () => void;
 }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [err, setErr] = useState("");
@@ -32,7 +34,7 @@ export default function Rsvps({ children, connected, invites = [], customRoles =
   useEffect(() => { if (!fresh.size) return; const t = setTimeout(() => setFresh(new Set()), 2400); return () => clearTimeout(t); }, [fresh]);
   useEffect(() => { if (!undo) return; const t = setTimeout(() => setUndo(null), 7000); return () => clearTimeout(t); }, [undo]);
 
-  // the guest-list entry behind a line (search mode): seats, rename, remove — saved with the dashboard's Save
+  // the guest-list entry behind a line (search mode): name and seats save on their own, a removal waits for Save (it can be undone)
   const guestOps = (name: string): GuestOps | undefined => {
     const key = slugify(name);
     const list = guestList ?? [];
@@ -40,11 +42,11 @@ export default function Rsvps({ children, connected, invites = [], customRoles =
     if (!g || !onGuestList) return undefined;
     return {
       pax: g.pax,
-      setPax: (pax) => onGuestList(list.map((x) => (slugify(x.name) === key ? { ...x, pax } : x))),
-      rename: (to) => {
-        const k = slugify(to);
+      update: (to) => {
+        const k = slugify(to.name ?? name);
         if (k !== key && list.some((x) => slugify(x.name) === k)) return false;
-        onGuestList(list.map((x) => (slugify(x.name) === key ? { ...x, name: to } : x)));
+        onQuickSave?.();
+        onGuestList((cur) => cur.map((x) => (slugify(x.name) === key ? { ...x, ...to } : x)));
         return true;
       },
       remove: () => { setUndo({ list, text: `Removed ${g.name} from the guest list` }); onGuestList(list.filter((x) => slugify(x.name) !== key)); },
@@ -131,7 +133,7 @@ export default function Rsvps({ children, connected, invites = [], customRoles =
     });
     const from = slugify(before.name), to = slugify(after.name);
     const t = tables[from];
-    if (from !== to && t && !tables[to]) { onSetTable?.(to, t); onSetTable?.(from, ""); }
+    if (from !== to && t && !tables[to]) { onQuickSave?.(); onSetTable?.(to, t); onSetTable?.(from, ""); }
   };
 
   // a deleted reply: drop it, and move the rows below it up one (the sheet just did the same)

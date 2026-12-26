@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { slugify } from "@/lib/wedding";
 import { Icon } from "./icons";
 import { clampPax } from "./GuestList";
@@ -12,11 +12,11 @@ export type Line = Row & { pax?: number; waiting?: boolean; viaInvite?: boolean;
 const time = (s: string) => { const t = Date.parse(s); return Number.isNaN(t) ? 0 : t; };
 const when = (s: string) => time(s) ? new Date(s).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "—";
 
-/** This line's entry on the RSVP guest list (search mode): edited locally, saved with the dashboard's Save. */
-export type GuestOps = { pax: number; setPax: (n: number) => void; rename: (name: string) => boolean; remove: () => void };
+/** This line's entry on the RSVP guest list (search mode): name and seats save on their own. `update` is false if the name is taken. */
+export type GuestOps = { pax: number; update: (to: { name?: string; pax?: number }) => boolean; remove: () => void };
 
 /**
- * A line of the RSVP Responses table. Edit and delete open dialogs (ReplyDialog).
+ * A line of the RSVP Responses table. Tap a name to rename it in place; the full edit and delete open dialogs (ReplyDialog).
  * A reply saves straight to the sheet; a guest-list name with no reply yet edits its name and seats (or records a reply).
  */
 export default function ReplyRow({ l, n, table, onTable, hidden, onToggleHidden, onSaved, onDeleted, guest, fresh }: {
@@ -26,6 +26,8 @@ export default function ReplyRow({ l, n, table, onTable, hidden, onToggleHidden,
   const [showMsg, setShowMsg] = useState(false);
   const [edit, setEdit] = useState<ReplyDraft | null>(null);
   const [gEdit, setGEdit] = useState<{ name: string; seats: number } | null>(null);
+  const [rename, setRename] = useState<string | null>(null); // the name being typed in the table
+  const nameBtn = useRef<HTMLButtonElement>(null);
   const [ask, setAsk] = useState<"reply" | "guest" | null>(null); // which delete is being confirmed
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState("");
@@ -33,21 +35,29 @@ export default function ReplyRow({ l, n, table, onTable, hidden, onToggleHidden,
   const attending = l.waiting ? "" : l.attending;
   const needsTable = attending === "yes" && !!l.name && !table.trim();
   const close = () => { setEdit(null); setGEdit(null); setAsk(null); setErr(""); };
-  const start = () => {
-    setErr(""); setGEdit(null);
-    setEdit({ name: l.name, attending: attending === "no" ? "no" : "yes", guests: Math.max(1, l.guests || l.pax || 1), phone: l.phone ?? "", message: l.message ?? "", seats: guest?.pax ?? 1 });
+  const draftOf = (): ReplyDraft => ({ name: l.name, attending: attending === "no" ? "no" : "yes", guests: Math.max(1, l.guests || l.pax || 1), phone: l.phone ?? "", message: l.message ?? "", seats: guest?.pax ?? 1 });
+  const start = () => { setErr(""); setGEdit(null); setRename(null); setEdit(draftOf()); };
+  // rename in place: a clear yes/no reply, or a guest-list name (anything else needs the full dialog)
+  const canRename = l.row ? attending === "yes" || attending === "no" : !!guest;
+  const stopRename = () => { setRename(null); setErr(""); setTimeout(() => nameBtn.current?.focus()); };
+  const saveRename = async () => {
+    if (rename === null || saving) return;
+    const name = rename.trim().replace(/\s+/g, " ");
+    if (!name) return setErr("Name is required.");
+    if (name === l.name) return stopRename();
+    if (l.row) { if (await save({ ...draftOf(), name })) stopRename(); return; }
+    if (!guest?.update({ name })) return setErr(`“${name}” is already on the list.`);
+    stopRename();
   };
   const saveGuest = () => {
     if (!gEdit || !guest) return;
     const name = gEdit.name.trim().replace(/\s+/g, " ");
     if (!name) return setErr("Name is required.");
-    if (slugify(name) !== slugify(l.name) && !guest.rename(name)) return setErr(`“${name}” is already on the list.`);
-    guest.setPax(gEdit.seats);
+    if (!guest.update({ name, pax: gEdit.seats })) return setErr(`“${name}” is already on the list.`);
     close();
   };
-  const save = async () => {
-    if (!edit) return;
-    if (!edit.name.trim()) return setErr("Name is required.");
+  const save = async (edit: ReplyDraft) => {
+    if (!edit.name.trim()) { setErr("Name is required."); return false; }
     setSaving(true); setErr("");
     try {
       const res = await fetch("/api/admin/rsvps", {
@@ -57,15 +67,17 @@ export default function ReplyRow({ l, n, table, onTable, hidden, onToggleHidden,
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) throw new Error(data.error || `Save failed (${res.status})`);
       if (guest) {
-        if (slugify(edit.name) !== slugify(l.name)) guest.rename(edit.name.trim());
-        if (edit.seats !== guest.pax) guest.setPax(edit.seats);
+        const name = edit.name.trim(), renamed = name !== l.name, pax = edit.seats;
+        // if that name is already on the list, the reply now belongs to it: only the seats can change here
+        if ((renamed || pax !== guest.pax) && !guest.update(renamed ? { name, pax } : { pax }) && pax !== guest.pax) guest.update({ pax });
       }
       onSaved(l, {
-        row: data.row ?? l.row, submittedAt: data.submittedAt ?? l.submittedAt, guestLink: l.guestLink,
+        row: data.row ?? l.row, submittedAt: data.submittedAt ?? l.submittedAt, guestLink: l.guestLink, companions: l.companions,
         name: edit.name.trim(), attending: edit.attending, guests: edit.attending === "yes" ? edit.guests : 0, phone: edit.phone.trim(), message: edit.message.trim(),
       });
       close();
-    } catch (e) { setErr(e instanceof Error ? e.message : "Save failed"); }
+      return true;
+    } catch (e) { setErr(e instanceof Error ? e.message : "Save failed"); return false; }
     finally { setSaving(false); }
   };
   // delete this reply from the sheet (a guest-list name goes back to "No reply")
@@ -84,7 +96,7 @@ export default function ReplyRow({ l, n, table, onTable, hidden, onToggleHidden,
     } catch (e) { setErr(e instanceof Error ? e.message : "Delete failed"); }
     finally { setSaving(false); }
   };
-  const askDelete = (what: "reply" | "guest") => { setErr(""); setAsk(what); };
+  const askDelete = (what: "reply" | "guest") => { setErr(""); setRename(null); setAsk(what); };
   const who = l.name || "this guest";
 
   const dialog = ask === "reply" ? (
@@ -96,7 +108,7 @@ export default function ReplyRow({ l, n, table, onTable, hidden, onToggleHidden,
       body={<><b>{who}</b> will no longer be able to find their name when they RSVP.</>}
       note={l.row ? "Their reply stays in your RSVP sheet. Press Save in the dashboard to keep this change." : "You can undo this right after, and it’s kept when you press Save in the dashboard."} />
   ) : edit ? (
-    <EditReplyDialog draft={edit} set={setEdit} isNew={!l.row} hasGuest={!!guest} busy={saving} err={err} onSave={save} onClose={close}
+    <EditReplyDialog draft={edit} set={setEdit} isNew={!l.row} hasGuest={!!guest} busy={saving} err={err} onSave={() => save(edit)} onClose={close}
       onDelete={l.row ? () => askDelete("reply") : undefined} onRemoveGuest={guest && l.row ? () => askDelete("guest") : undefined} />
   ) : gEdit && guest ? (
     <EditGuestDialog draft={gEdit} set={(d) => { setGEdit(d); setErr(""); }} err={err} onSave={saveGuest} onClose={close} onRecord={start} onRemove={() => askDelete("guest")} />
@@ -107,7 +119,20 @@ export default function ReplyRow({ l, n, table, onTable, hidden, onToggleHidden,
     <tr className={`${l.waiting ? "is-waiting" : ""} ${needsTable ? "needs-seat" : ""} ${fresh ? "is-new" : ""}`}>
       <td className="db-rs-n">{n}</td>
       <td className="db-rs-name" title={[l.guestLink && `Personal invite: ${l.guestLink}`, l.row && `Sheet row ${l.row}`].filter(Boolean).join(" · ")}>
-        <span className="db-rs-nm">{l.name || <em>(no name)</em>}</span>
+        {rename !== null ? (
+          <form className="db-rs-rename" onSubmit={(e) => { e.preventDefault(); saveRename(); }}
+            onKeyDown={(e) => { if (e.key === "Escape" && !saving) { e.preventDefault(); stopRename(); } }}>
+            <input className="db-rs-ed" autoFocus value={rename} readOnly={saving} aria-label={`New name for ${who}`} aria-invalid={!!err} autoComplete="off" enterKeyHint="done"
+              onChange={(e) => { setRename(e.target.value.slice(0, 120)); setErr(""); }} />
+            <button type="submit" className="db-rs-save" disabled={saving}>{saving ? "Saving…" : "Save"}</button>
+            <button type="button" className="db-rs-icon" onClick={stopRename} disabled={saving} title="Cancel" aria-label="Cancel"><Icon name="close" size={15} /></button>
+            {err && <small className="db-rs-ed-err" role="alert">{err}</small>}
+          </form>
+        ) : canRename ? (
+          <button ref={nameBtn} type="button" className="db-rs-nm db-rs-nmbtn" onClick={() => { setErr(""); setRename(l.name); }} title="Click to change the name" aria-label={`Change the name ${who}`}>
+            {l.name || <em>(no name)</em>}<Icon name="edit" size={12} />
+          </button>
+        ) : <span className="db-rs-nm">{l.name || <em>(no name)</em>}</span>}
         {attending === "yes" && !!l.companions?.trim() && <small className="db-rs-with">with {l.companions}</small>}
         {l.entourage ? <span className="db-rs-tag db-rs-tag-ent" title="Entourage: answers through their personal invite link">entourage</span>
           : (l.guestLink || l.viaInvite) && <span className="db-rs-tag" title={l.viaInvite ? "Answered their personal invite" : undefined}>invite</span>}
@@ -158,7 +183,7 @@ export default function ReplyRow({ l, n, table, onTable, hidden, onToggleHidden,
           </>
         ) : (
           <>
-            <button type="button" className="db-rs-icon" onClick={() => { setErr(""); setGEdit({ name: l.name, seats: clampPax(guest.pax) }); }} title="Edit name or seats" aria-label={`Edit ${l.name}`}>
+            <button type="button" className="db-rs-icon" onClick={() => { setErr(""); setRename(null); setGEdit({ name: l.name, seats: clampPax(guest.pax) }); }} title="Edit name or seats" aria-label={`Edit ${l.name}`}>
               <Icon name="edit" size={15} />
             </button>
             <button type="button" className="db-rs-icon db-rs-del" onClick={() => askDelete("guest")} title="Remove from the guest list" aria-label={`Remove ${l.name}`}>

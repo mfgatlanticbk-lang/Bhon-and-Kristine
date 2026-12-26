@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useRef } from "react";
 import { defaultWedding, photoSlotInfo, slugify, type PhotoSlotKey, type Wedding } from "@/lib/wedding";
 import { Area, Card, Grid, NumberField, ObjectList, PhotoGrid, PhotoPicker, Section, StringList, Text } from "./fields";
 import { Icon } from "./icons";
@@ -72,8 +72,19 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
   // names already saved to the sheet: only their links work yet
   const savedNames = useMemo(() => new Set((JSON.parse(saved) as Wedding).invites.map((i) => slugify(i.name))), [saved]);
 
+  // Small edits (a guest's name or seats) save by themselves, unless other unsaved changes are waiting for the Save button.
+  const [quick, setQuick] = useState(false);
+  const saving = useRef<Wedding | null>(null); // what the last save sent
+  const latest = useRef({ c, dirty, busy: false });
+  latest.current = { c, dirty, busy: status.kind === "saving" };
+  const quickSave = useCallback(() => {
+    const now = latest.current;
+    if (!now.dirty || (now.busy && now.c === saving.current)) setQuick(true);
+  }, []);
+
   const save = useCallback(async () => {
     if (!connected) return;
+    saving.current = c;
     setStatus({ kind: "saving" });
     try {
       const res = await fetch("/api/admin/content", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content: { ...c, _loadedInvites: [...savedNames] } }) });
@@ -82,13 +93,20 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
       if (!res.ok || !data.ok) throw new Error(data.error || `Save failed (${res.status})`);
       // take the sheet's invite list back: it includes replies that arrived while the dashboard was open
       const next = Array.isArray(data.invites) ? { ...c, invites: data.invites } : c;
-      setC(next);
+      // (anything edited while this was saving stays, as an unsaved change)
+      setC((cur) => cur === c ? next : { ...cur, invites: JSON.stringify(cur.invites) === JSON.stringify(c.invites) ? next.invites : cur.invites });
       setSaved(JSON.stringify(next));
       setStatus({ kind: "ok", msg: "Saved — the live site is updated." });
     } catch (e) {
       setStatus({ kind: "err", msg: e instanceof Error ? e.message : "Save failed" });
     }
   }, [c, connected, savedNames]);
+
+  useEffect(() => {
+    if (!quick || status.kind === "saving") return;
+    setQuick(false);
+    if (dirty) save();
+  }, [quick, status.kind, dirty, save]);
 
   // ⌘/Ctrl + S saves; warn before leaving with unsaved changes
   useEffect(() => {
@@ -435,7 +453,8 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
 
           {tab === "responses" && (
             <Rsvps connected={connected} invites={c.invites} customRoles={c.customRoles} guestList={c.rsvp.mode === "search" ? c.rsvp.guestList ?? [] : undefined}
-              onGuestList={(v) => up((d) => { d.rsvp.guestList = v; })} hidden={c.rsvp.hiddenWishes ?? []}
+              onQuickSave={quickSave}
+              onGuestList={(v) => up((d) => { d.rsvp.guestList = typeof v === "function" ? v(d.rsvp.guestList ?? []) : v; })} hidden={c.rsvp.hiddenWishes ?? []}
               onToggleHidden={(id) => up((d) => {
                 const h = new Set(d.rsvp.hiddenWishes ?? []);
                 if (h.has(id)) h.delete(id); else h.add(id);
