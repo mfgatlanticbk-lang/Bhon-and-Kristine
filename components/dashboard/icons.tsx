@@ -6,6 +6,7 @@ const P: Record<string, React.ReactNode> = {
   dress: <><path d="M9 3h6l-1 4 4 14H6l4-14-1-4Z" /></>,
   entourage: <><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.4" /><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.2c3 .2 6 2.3 6 5.8" /></>,
   invites: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>,
+  wording: <><path d="M5 7V5h14v2M12 5v14M9 19h6" /></>,
   messages: <><path d="M4 5h16v11H8l-4 4V5Z" /><path d="M8 9h8M8 12h5" /></>,
   rsvp: <><rect x="4" y="4" width="16" height="17" rx="2" /><path d="M8 2v4M16 2v4M4 10h16m-11 4 2 2 4-4" /></>,
   gifts: <><rect x="3" y="8" width="18" height="5" rx="1" /><path d="M5 13v8h14v-8M12 8v13M12 8S10.5 3 8 4s0 4 4 4Zm0 0s1.5-5 4-4 0 4-4 4Z" /></>,

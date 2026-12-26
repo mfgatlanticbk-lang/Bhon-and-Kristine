@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { weddingParts, googleCalendarUrl, downloadIcs, weekdayOf } from "@/lib/date";
 import Photo from "./Photo";
 import { useWedding } from "./WeddingProvider";
+import T from "./T";
 import { IconCalendar } from "./Icons";
 import { defaultWedding } from "@/lib/wedding";
 import SectionDeco from "./SectionDeco";
@@ -58,7 +59,7 @@ export default function SaveTheDate() {
       <SectionDeco spots={["bl", "br"]} frame={false} />
       <div className="sd-card reveal">
         <div className="sd-paper">
-          <p className="sd-title">Save the Date</p>
+          <p className="sd-title"><T k="savedate.title" /></p>
           <p className="sd-sub">for the wedding of {wedding.groom} &amp; {wedding.bride}</p>
 
           <div className="sd-date" aria-label={`${weekdayOf(wedding)}, ${MONTHS[month]} ${day}, ${year}`}>

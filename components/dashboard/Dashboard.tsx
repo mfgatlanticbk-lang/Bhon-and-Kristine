@@ -17,13 +17,14 @@ import OpeningEditor, { SlotEditor } from "./OpeningEditor";
 import SnapEditor from "./SnapEditor";
 import DressCodeEditor from "./DressCodeEditor";
 import StayEditor from "./StayEditor";
+import TextsEditor from "./TextsEditor";
 
 const NAV = [
   ["couple", "Couple & Date"], ["opening", "Opening"], ["layout", "Page Layout"], ["style", "Fonts & Colors"], ["venues", "Ceremony & Reception"], ["photos", "Photos & Video"], ["snap", "Snap & Share"], ["story", "Love Story"], ["stay", "Where to Stay"], ["dress", "Dress Code"],
-  ["entourage", "Entourage"], ["invites", "Personal Invites"], ["messages", "Messages"], ["rsvp", "Reminders"],
+  ["entourage", "Entourage"], ["invites", "Personal Invites"], ["messages", "Messages"], ["wording", "Page Wording"], ["rsvp", "Reminders"],
   ["gifts", "Gifts"], ["music", "Music"], ["responses", "RSVP Responses"],
 ] as const;
-const SHORT: Partial<Record<Tab, string>> = { stay: "Stay", photos: "Photos", snap: "Snap", layout: "Layout", style: "Style", venues: "Venues", invites: "Invites", rsvp: "Reminders", responses: "Responses" };
+const SHORT: Partial<Record<Tab, string>> = { stay: "Stay", photos: "Photos", snap: "Snap", layout: "Layout", style: "Style", venues: "Venues", invites: "Invites", wording: "Wording", rsvp: "Reminders", responses: "Responses" };
 type Tab = (typeof NAV)[number][0];
 
 // "2027-05-14T13:30:00+08:00" <-> "2027-05-14T13:30" for <input type="datetime-local">
@@ -369,6 +370,8 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
             </Section>
           )}
 
+          {tab === "wording" && <TextsEditor c={c} up={up} />}
+
           {tab === "rsvp" && (
             <Section id="rsvp" title="Reminders" desc="The “Gentle Reminders” section: a row of small photos, then short notes for your guests.">
               <Card title="Heading">
@@ -453,14 +456,21 @@ export default function Dashboard({ initial, connected, invitesSource, sheetUrl,
                 </div>
                 <p className="db-hint">
                   {(c.rsvp.mode ?? "input") === "search"
-                    ? "Guests search for their name from your guest list (add names in Guests & responses below), tap it, then confirm attendance, pax (up to the seats you reserved), phone number and a message. Only names on the list can reply. The list itself is never shown on the website."
-                    : "Guests type their own full name, then choose attendance, number of guests (up to the max below), phone number and a message."}
+                    ? "Guests search for their name from your guest list (add names in Guests & responses below), tap it, then confirm attendance, pax (up to the seats you reserved) and phone number. Only names on the list can reply. The list itself is never shown on the website."
+                    : "Guests type their own full name, then choose attendance, number of guests (up to the max below) and phone number."}
                 </p>
                 <Grid>
                   <Text label="Deadline" value={c.rsvp.deadline} onChange={(v) => up((d) => { d.rsvp.deadline = v; })} />
                   <NumberField label={c.rsvp.mode === "search" ? "Max guests per reply (input mode)" : "Max guests per reply"} value={c.rsvp.maxGuests} onChange={(v) => up((d) => { d.rsvp.maxGuests = v; })} />
                 </Grid>
-                <Area label="Message" value={c.rsvp.message} onChange={(v) => up((d) => { d.rsvp.message = v; })} />
+                <span className="db-label">Message box in the RSVP form</span>
+                <div className="db-seg db-rsvp-mode">
+                  {([["off", "Hidden"], ["optional", "Optional"], ["required", "Required"]] as const).map(([m, t]) => (
+                    <button key={m} className={(c.rsvp.messageField ?? "off") === m ? "on" : ""} aria-pressed={(c.rsvp.messageField ?? "off") === m} onClick={() => up((d) => { d.rsvp.messageField = m; })}>{t}</button>
+                  ))}
+                </div>
+                <p className="db-hint">Guests who aren&apos;t on your list always write a message, because it&apos;s how they ask to be added.</p>
+                <Area label="Note above the RSVP button" value={c.rsvp.message} onChange={(v) => up((d) => { d.rsvp.message = v; })} />
                 <label className="db-check">
                   <input type="checkbox" checked={c.rsvp.showWishes !== false} onChange={(e) => up((d) => { d.rsvp.showWishes = e.target.checked; })} />
                   <span>Show the wishes wall (guests&apos; RSVP messages) below the RSVP section</span>

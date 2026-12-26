@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useWedding, useHiddenSections } from "./WeddingProvider";
+import T from "./T";
 import CoupleName from "./CoupleName";
 import { weddingDate, weekdayOf } from "@/lib/date";
 import { defaultWedding, type PhotoSlot } from "@/lib/wedding";
@@ -110,7 +111,7 @@ export default function Hero() {
         </p>
 
         {t?.done ? (
-          <p className="hero-today">Today, we say &ldquo;I do&rdquo;</p>
+          <p className="hero-today"><T k="hero.today" /></p>
         ) : (
           <div className="countdown" role="timer" aria-label="Countdown to the wedding">
             {units.map(([label, n]) => (
@@ -124,7 +125,7 @@ export default function Hero() {
 
         {rsvpOn && (
           <div className="hero-cta">
-            <a className="hero-btn" href="#rsvp">Kindly RSVP</a>
+            <a className="hero-btn" href="#rsvp"><T k="hero.cta" /></a>
           </div>
         )}
       </div>

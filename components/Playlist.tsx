@@ -3,6 +3,7 @@
 // ("wedding:music-hold"); when the guest pauses or stops, or the list ends, it carries on ("wedding:music-release").
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useWedding } from "./WeddingProvider";
+import T from "./T";
 import { youtubeId, youtubeThumb } from "@/lib/youtube";
 
 type YTPlayer = {
@@ -105,8 +106,8 @@ export default function Playlist() {
     <section id="playlist" className="section sec-cream pl">
       <div className="container">
         <header className="sec-head reveal">
-          <p className="eyebrow">Our Wedding Playlist</p>
-          <h2 className="title">Songs of <em>Us</em></h2>
+          <p className="eyebrow"><T k="playlist.eyebrow" /></p>
+          <h2 className="title"><T k="playlist.title" /></h2>
           <div className="rule" />
           {wedding.playlist?.intro && <p className="pl-intro">{wedding.playlist.intro}</p>}
         </header>

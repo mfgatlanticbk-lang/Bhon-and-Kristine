@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useWedding } from "./WeddingProvider";
+import T from "./T";
 import { IconCopy } from "./Icons";
 import { useToast, copyText } from "./useToast";
 import SectionDeco from "./SectionDeco";
@@ -39,8 +40,8 @@ export default function Gallery() {
       <SectionDeco spots={["tl", "br"]} />
       <div className="container">
         <header className="sec-head reveal">
-          <p className="eyebrow">Moments</p>
-          <h2 className="title">Our <em>Story</em> in Frames</h2>
+          <p className="eyebrow"><T k="gallery.eyebrow" /></p>
+          <h2 className="title"><T k="gallery.title" /></h2>
           <div className="rule" />
         </header>
         {wedding.hashtag && (

@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useHiddenSections, useWedding } from "./WeddingProvider";
 import { openRsvp } from "./Rsvp";
+import T from "./T";
 import Monogram from "./Monogram";
 
 type Wish = { id: string; name: string; message: string };
@@ -19,7 +20,8 @@ const shuffle = <T,>(a: T[]) => { const b = [...a]; for (let i = b.length - 1; i
 /** A compact, swipeable stack of wishes over drifting columns of photos and notes. */
 export default function Wishes() {
   const wedding = useWedding();
-  const rsvpOn = !useHiddenSections().includes("rsvp");
+  // the RSVP form is where guests write their wish, so the button needs its message field
+  const canWish = !useHiddenSections().includes("rsvp") && wedding.rsvp.messageField !== "off";
   const [wishes, setWishes] = useState<Wish[] | null>(null);
   const [idx, setIdx] = useState(0);
   const [visible, setVisible] = useState(false);
@@ -139,8 +141,8 @@ export default function Wishes() {
 
       <div className="wishes-inner">
         <header className="wishes-head">
-          <p className="wishes-eyebrow">Love Notes</p>
-          <h2 className="wishes-title">Wishes for {wedding.groom} &amp; {wedding.bride}</h2>
+          <p className="wishes-eyebrow"><T k="wishes.eyebrow" /></p>
+          <h2 className="wishes-title"><T k="wishes.title" /></h2>
           <p className="wishes-count">{n} {n === 1 ? "wish" : "wishes"} and counting</p>
         </header>
 
@@ -172,7 +174,7 @@ export default function Wishes() {
               <svg viewBox="0 0 24 24" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
             </button>
           )}
-          {rsvpOn && <button type="button" className="wishes-cta" onClick={openRsvp}>Leave a wish</button>}
+          {canWish && <button type="button" className="wishes-cta" onClick={openRsvp}><T k="wishes.button" /></button>}
           {n > 1 && (
             <button type="button" onClick={() => go(1)} aria-label="Next wish">
               <svg viewBox="0 0 24 24" aria-hidden><path d="M9 5l7 7-7 7" /></svg>

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useWedding } from "./WeddingProvider";
+import T from "./T";
 import Monogram from "./Monogram";
 import { IconCopy, IconCheck } from "./Icons";
 import { useToast, copyText } from "./useToast";
@@ -26,8 +27,8 @@ export default function Gifts() {
       <SectionDeco spots={["tl", "br"]} />
       <div className="container">
         <header className="reveal">
-          <p className="gifts-script">With Gratitude</p>
-          <h2 className="title">Gift Suggestion</h2>
+          <p className="gifts-script"><T k="gifts.eyebrow" /></p>
+          <h2 className="title"><T k="gifts.title" /></h2>
           <div className="rule" />
         </header>
         <p className="gifts-intro reveal d1">{intro}</p>

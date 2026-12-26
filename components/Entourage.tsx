@@ -4,6 +4,7 @@
 // and singles are centred. Only Approved people are shown.
 import { siteEntourage, customGroups, type Group as GroupKey } from "@/lib/entourage";
 import { useWedding } from "./WeddingProvider";
+import T from "./T";
 import Photo from "./Photo";
 
 type Col = { title?: string; names: string[] };
@@ -127,7 +128,7 @@ export default function Entourage() {
       <div className="section entourage">
         <div className="container ent-wrap">
           <header className="ent-head reveal">
-            <h2 className="ent-heading">The Entourage</h2>
+            <h2 className="ent-heading"><T k="entourage.title" /></h2>
             {wedding.entourageFamilies && <p className="ent-families">{wedding.entourageFamilies}</p>}
           </header>
 

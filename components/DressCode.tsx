@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useWedding } from "./WeddingProvider";
+import T from "./T";
 import Photo from "./Photo";
 import { IconChevron } from "./Icons";
 import SectionDeco from "./SectionDeco";
@@ -26,8 +27,8 @@ export default function DressCode() {
         <div className="bg-photo"><Photo name="dresscode" alt="" /></div>
         <div className="shade" />
         <div className="inner reveal">
-          <p className="eyebrow">Dress Code</p>
-          <h2 className="title">What to <em>Wear</em></h2>
+          <p className="eyebrow"><T k="dress.eyebrow" /></p>
+          <h2 className="title"><T k="dress.title" /></h2>
           <div className="rule" />
           {dc.subtitle && <p className="dress-sub">{dc.subtitle}</p>}
         </div>
@@ -58,7 +59,7 @@ export default function DressCode() {
         {dc.showGuide !== false && dc.guideImage && (
           <figure className="dress-guide reveal d1">
             <img src={dc.guideImage} alt="Guest attire guide in the wedding colors" loading="lazy" decoding="async" />
-            <figcaption>Attire Inspiration</figcaption>
+            <figcaption><T k="dress.guide" /></figcaption>
           </figure>
         )}
         <div className="narrow">

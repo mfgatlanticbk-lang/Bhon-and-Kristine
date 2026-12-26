@@ -22,7 +22,7 @@ const PHONE = /^\+?[0-9][0-9 ()\-.]{6,19}$/;
 // Public RSVP endpoint — forwards to the Apps Script so its URL stays private.
 //   attending "yes" | "no"  a reply from a guest-list name (or anyone, in input mode)
 //   attending "request"     search mode: a name not on the list asks to be added and leaves a message
-// Entourage members reply here too: their RSVP is already approved, so they confirm seats, companions and a message.
+// Entourage members reply here too: their RSVP is already approved, so they confirm seats and companions.
 export async function POST(req: Request) {
   const b = await req.json().catch(() => null);
   if (!b || typeof b !== "object") return NextResponse.json({ ok: false, error: "Invalid RSVP." }, { status: 400 });
@@ -32,11 +32,13 @@ export async function POST(req: Request) {
   const attending = b.attending === "yes" ? "yes" : b.attending === "no" ? "no" : b.attending === "request" ? "request" : "";
   if (!name || !attending) return bad("Name and attendance are required.");
   const phone = clip(b.phone, 30).trim();
-  const message = clip(b.message, 1000).trim();
-  if (message.length < 3) return bad("Please leave a message for the couple.");
 
   const content = await getContent();
   const { rsvp } = content;
+  // the message box is off, optional or required (dashboard); a request to be added always needs one
+  const msgNeeded = attending === "request" || rsvp.messageField === "required";
+  const message = msgNeeded || rsvp.messageField === "optional" ? clip(b.message, 1000).trim() : "";
+  if (msgNeeded && message.length < 3) return bad("Please leave a message for the couple.");
   const key = slugify(name);
   const ent = entourageKeys(content).has(key) ? entourageGuests(content).find((g) => g.entourage?.link === key) : undefined;
   // seats chosen, and one companion name for each extra seat

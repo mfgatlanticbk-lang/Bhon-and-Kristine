@@ -525,12 +525,12 @@ function onEdit(e) {
 
 /**
  * An approved Entourage member answered the RSVP search: their row (made when they accepted) gets the seats
- * they'll use, the people coming with them, their phone and a message. It never adds a second row.
+ * they'll use, the people coming with them, their phone and an optional message. It never adds a second row.
  */
 function entourageRsvp(d) {
   var slug = slugify(d.to);
   var message = String(d.message || '').trim().slice(0, 1000);
-  if (!slug || message.length < 3) return { ok: false, error: 'Invalid RSVP' };
+  if (!slug) return { ok: false, error: 'Invalid RSVP' };
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -546,7 +546,7 @@ function entourageRsvp(d) {
     t.sh.getRange(row, t.col.guests).setValue(guests);
     t.sh.getRange(row, t.col.companions).setValue(safeCell(guests > 1 ? String(d.companions || '').slice(0, 1000) : ''));
     if (d.phone) t.sh.getRange(row, t.col.phone).setValue(safeCell(String(d.phone).slice(0, 30)));
-    t.sh.getRange(row, t.col.message).setValue(safeCell(message));
+    if (message) t.sh.getRange(row, t.col.message).setValue(safeCell(message)); // optional: never blank an earlier one
     t.sh.getRange(row, t.col.submittedAt).setValue(new Date().toISOString());
     return { ok: true };
   } finally {

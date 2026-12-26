@@ -260,6 +260,8 @@ export const defaultWedding = {
   // Shown under the Entourage, each person with their part (not personal invites: some also have a role above).
   crew: [] as CrewGroup[],
 
+  texts: {} as Record<string, string>, // reworded headings and buttons, by key (see lib/texts.ts)
+
   invitation:
     "We invite you to join us as we receive the blessing of God on our marriage and share the joy of this beautiful beginning of our life together.",
 
@@ -273,6 +275,8 @@ export const defaultWedding = {
     // (encoded in the dashboard) and confirm pax, phone number and message. The list never reaches the browser.
     mode: "input" as RsvpMode,
     guestList: [] as GuestEntry[],
+    // the message box in the RSVP form. Names not on the guest list always write one: it's their request to be added.
+    messageField: "off" as "off" | "optional" | "required",
     // wishes wall below the RSVP: guests' messages, newest first
     showWishes: true,
     hiddenWishes: [] as string[], // submittedAt of messages hidden from the dashboard

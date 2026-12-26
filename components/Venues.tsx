@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import qrcode from "qrcode-generator";
 import { useWedding, usePhotoSlot } from "./WeddingProvider";
+import T from "./T";
 import Timeline from "./Timeline";
 import Photo from "./Photo";
 import SectionDeco from "./SectionDeco";
@@ -120,8 +121,8 @@ export default function Venues() {
       <SectionDeco spots={["tl", "br", "mr", "ml"]} />
       <div className="container">
         <header className="sec-head reveal">
-          <p className="eyebrow">The Wedding Day</p>
-          <h2 className="title">Ceremony &amp; Reception</h2>
+          <p className="eyebrow"><T k="venues.eyebrow" /></p>
+          <h2 className="title"><T k="venues.title" /></h2>
           <div className="rule" />
         </header>
 
@@ -133,7 +134,7 @@ export default function Venues() {
           <div className="schedule">
             <Photo name="schedule" alt="" className="schedule-photo" />
             <header className="sec-head">
-              <p className="eyebrow">Order of the Day</p>
+              <p className="eyebrow"><T k="schedule.eyebrow" /></p>
             </header>
             <Timeline items={wedding.schedule} />
           </div>

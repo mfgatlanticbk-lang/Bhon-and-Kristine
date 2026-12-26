@@ -1,5 +1,6 @@
 "use client";
 import { useWedding } from "./WeddingProvider";
+import T from "./T";
 import Monogram from "./Monogram";
 import SectionDeco from "./SectionDeco";
 
@@ -11,7 +12,7 @@ export default function Invitation() {
       <SectionDeco spots={["tr", "bl"]} frame={false} />
       <div className="invite-card narrow reveal">
         <span className="invite-mono" aria-hidden><Monogram /></span>
-        <p className="eyebrow">With Grateful Hearts</p>
+        <p className="eyebrow"><T k="invitation.eyebrow" /></p>
         <p className="invite-names">{wedding.groomFull} <span className="amp">&amp;</span> {wedding.brideFull}</p>
         <span className="invite-orn" aria-hidden>
           <svg viewBox="0 0 160 14" fill="none" stroke="currentColor" strokeWidth=".8" strokeLinecap="round">
